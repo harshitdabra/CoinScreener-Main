@@ -1,54 +1,29 @@
-import React, { useEffect, useState } from "react";
-import Button from "../components/Common/Button";
-import Header from "../components/Common/Header";
-import TabsComponent from "../components/Dashboard/Tabs";
-import { get100Coins } from "../functions/get100Coins";
-import Footer from "../components/Common/Footer/footer";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { getWatched } from "../lib/api";
+import { useLoad, useWatchlist } from "../lib/hooks";
+import CoinTable from "../parts/CoinTable";
+import Status from "../parts/Status";
 
-function Watchlist() {
-  const watchlist = JSON.parse(localStorage.getItem("watchlist"));
-  const [coins, setCoins] = useState([]);
-
-  useEffect(() => {
-    if (watchlist) {
-      getData();
-    }
-  }, []);
-
-  const getData = async () => {
-    const allCoins = await get100Coins();
-    if (allCoins) {
-      setCoins(allCoins.filter((coin) => watchlist.includes(coin.id)));
-    }
-  };
+export default function Watchlist() {
+  const [watchlist, star] = useWatchlist();
+  // Fetched once: a coin you unstar stays on screen until you leave, so a slip is easy to undo
+  const [first] = useState(watchlist);
+  const { data, error, retry } = useLoad(() => (first.length ? getWatched(first) : Promise.resolve([])), [first]);
 
   return (
-    <div>
-      <Header />
-      
-      {watchlist?.length > 0 ? (
-        <TabsComponent coins={coins} />
-      ) : (
-        <div>
-          <h1 style={{ textAlign: "center" }}>
-            Sorry, No Items In The Watchlist. Please add some.
-          </h1>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              margin: "2rem",
-            }}
-          >
-            <a href="/dashboard">
-              <Button text="Dashboard" />
-            </a>
-          </div>
+    <>
+      <h1>Watchlist</h1>
+      {first.length === 0 ? (
+        <div className="status">
+          <p>Press the star next to a coin and it will show up here.</p>
+          <Link className="button" to="/dashboard">Open the screener</Link>
         </div>
+      ) : data ? (
+        <CoinTable coins={data} watchlist={watchlist} onStar={star} />
+      ) : (
+        <Status error={error} retry={retry}>Loading your coins</Status>
       )}
-      <Footer />
-    </div>
+    </>
   );
 }
-
-export default Watchlist;

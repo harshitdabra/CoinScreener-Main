@@ -1,139 +1,83 @@
-import React, { useEffect, useState } from "react";
-import Info from "../components/CoinPage/Info";
-import LineChart from "../components/CoinPage/LineChart";
-import ToggleComponents from "../components/CoinPage/ToggleComponent";
-import Header from "../components/Common/Header";
-import Loader from "../components/Common/Loader";
-import SelectCoins from "../components/ComparePage/SelectCoins";
-import List from "../components/Dashboard/List";
-import { get100Coins } from "../functions/get100Coins";
-import { getCoinData } from "../functions/getCoinData";
-import { getPrices } from "../functions/getPrices";
-import { settingChartData } from "../functions/settingChartData";
-import { settingCoinObject } from "../functions/settingCoinObject";
+import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { getHistory, getMarkets } from "../lib/api";
+import { direction, money, percent, price } from "../lib/format";
+import { useLoad } from "../lib/hooks";
+import Choice from "../parts/Choice";
+import LineChart from "../parts/LineChart";
+import Status from "../parts/Status";
+import { MEASURES, PERIODS } from "./Coin";
 
-function Compare() {
-  const [allCoins, setAllCoins] = useState([]);
-  const [loading, setLoading] = useState(false);
-  // id states
-  const [crypto1, setCrypto1] = useState("bitcoin");
-  const [crypto2, setCrypto2] = useState("ethereum");
-  // data states
-  const [coin1Data, setCoin1Data] = useState({});
-  const [coin2Data, setCoin2Data] = useState({});
-  // days state
+// Coins differ hugely in price, so both start at 0% and share one axis
+const fromStart = (points) => points.map(([t, v]) => [t, (v / points[0][1] - 1) * 100]);
+
+const ROWS = [
+  ["Price", (c) => price(c.current_price)],
+  ["24 hours", (c) => percent(c.price_change_percentage_24h), "price_change_percentage_24h"],
+  ["7 days", (c) => percent(c.price_change_percentage_7d_in_currency), "price_change_percentage_7d_in_currency"],
+  ["Market cap", (c) => money(c.market_cap)],
+  ["Volume, 24 hours", (c) => money(c.total_volume)],
+  ["Below record high", (c) => percent(c.ath_change_percentage, 1), "ath_change_percentage"],
+];
+
+export default function Compare() {
+  const [params, setParams] = useSearchParams();
+  const ids = [params.get("a") || "bitcoin", params.get("b") || "ethereum"];
   const [days, setDays] = useState(30);
-  const [priceType, setPriceType] = useState("prices");
-  const [chartData, setChartData] = useState({
-    labels: [],
-    datasets: [],
-  });
+  const [measure, setMeasure] = useState("prices");
+  const markets = useLoad(getMarkets, []);
+  const history = useLoad(() => Promise.all(ids.map((id) => getHistory(id, days))).then((h) => ({ key: ids.join(), h })), [...ids, days]);
 
-  useEffect(() => {
-    getData();
-  }, []);
+  if (!markets.data) return <><h1>Compare</h1><Status error={markets.error} retry={markets.retry}>Loading coins</Status></>;
 
-  const getData = async () => {
-    setLoading(true);
-    const coins = await get100Coins();
-    if (coins) {
-      setAllCoins(coins);
-      const data1 = await getCoinData(crypto1);
-      const data2 = await getCoinData(crypto2);
-      settingCoinObject(data1, setCoin1Data);
-      settingCoinObject(data2, setCoin2Data);
-      if (data1 && data2) {
-        // getPrices
-        const prices1 = await getPrices(crypto1, days, priceType);
-        const prices2 = await getPrices(crypto2, days, priceType);
-        settingChartData(setChartData, prices1, prices2);
-        setLoading(false);
-      }
-    }
-  };
-
-  const onCoinChange = async (e, isCoin2) => {
-    setLoading(true);
-    if (isCoin2) {
-      const newCrypto2 = e.target.value;
-      // crypto2 is being changed
-      setCrypto2(newCrypto2);
-      // fetch coin2 data
-      const data2 = await getCoinData(newCrypto2);
-      settingCoinObject(data2, setCoin2Data);
-      // fetch prices again
-      const prices1 = await getPrices(crypto1, days, priceType);
-      const prices2 = await getPrices(newCrypto2, days, priceType);
-      settingChartData(setChartData, prices1, prices2);
-    } else {
-      const newCrypto1 = e.target.value;
-      // crypto1 is being changed
-      setCrypto1(newCrypto1);
-      // fetch coin1 data
-      const data1 = await getCoinData(newCrypto1);
-      settingCoinObject(data1, setCoin1Data);
-      // fetch coin prices
-      const prices1 = await getPrices(newCrypto1, days, priceType);
-      const prices2 = await getPrices(crypto2, days, priceType);
-      settingChartData(setChartData, prices1, prices2);
-    }
-    setLoading(false);
-  };
-
-  const handleDaysChange = async (e) => {
-    const newDays = e.target.value;
-    setLoading(true);
-    setDays(newDays);
-    const prices1 = await getPrices(crypto1, newDays, priceType);
-    const prices2 = await getPrices(crypto2, newDays, priceType);
-    settingChartData(setChartData, prices1, prices2);
-    setLoading(false);
-  };
-
-  const handlePriceTypeChange = async (e) => {
-    const newPriceType = e.target.value;
-    setLoading(true);
-    setPriceType(newPriceType);
-    const prices1 = await getPrices(crypto1, days, newPriceType);
-    const prices2 = await getPrices(crypto2, days, newPriceType);
-    settingChartData(setChartData, prices1, prices2);
-    setLoading(false);
-  };
+  const coins = ids.map((id) => markets.data.find((c) => c.id === id));
+  const name = (i) => coins[i]?.name || ids[i];
+  const ready = history.data?.key === ids.join();
+  const isVolume = measure === "total_volumes";
+  const series = ready ? history.data.h.map((h, i) => ({ name: name(i), points: isVolume ? h[measure] : fromStart(h[measure]) })) : [];
+  const pick = (i, id) => setParams(i ? { a: ids[0], b: id } : { a: id, b: ids[1] }, { replace: true });
 
   return (
-    <div>
-      <Header />
-      {loading || !coin1Data?.id || !coin2Data?.id ? (
-        <Loader />
-      ) : (
+    <>
+      <h1>Compare</h1>
+      <div className="pair">
+        {[0, 1].map((i) => (
+          <label key={i} className={`s${i}`}>
+            <span>{i ? "Second coin" : "First coin"}</span>
+            <select value={ids[i]} onChange={(e) => pick(i, e.target.value)}>
+              {!coins[i] && <option value={ids[i]}>{ids[i]}</option>}
+              {markets.data.filter((c) => c.id !== ids[1 - i]).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div className="controls">
+        <Choice label="Measure" options={MEASURES} value={measure} onChange={setMeasure} />
+        <Choice label="Period" options={PERIODS} value={days} onChange={setDays} />
+      </div>
+      {ready ? (
         <>
-          <SelectCoins
-            allCoins={allCoins}
-            crypto1={crypto1}
-            crypto2={crypto2}
-            onCoinChange={onCoinChange}
-            days={days}
-            handleDaysChange={handleDaysChange}
-          />
-          <div className="grey-wrapper">
-            <List coin={coin1Data} />
-          </div>
-          <div className="grey-wrapper">
-            <List coin={coin2Data} />
-          </div>
-          <div className="grey-wrapper">
-            <ToggleComponents
-              priceType={priceType}
-              handlePriceTypeChange={handlePriceTypeChange}
-            />
-            <LineChart chartData={chartData} multiAxis={true} />
-          </div>
-          <Info title={coin1Data.name} desc={coin1Data.desc} />
-          <Info title={coin2Data.name} desc={coin2Data.desc} />
+          <p className="legend">
+            {series.map((s, i) => (
+              <span key={i} className={`s${i}`}>{s.name}{!isVolume && <b> {percent(s.points[s.points.length - 1][1], 1)}</b>}</span>
+            ))}
+            <span className="note">{isVolume ? "Traded in dollars" : `Change since the start of the ${PERIODS.find(([d]) => d === days)[1]}`}</span>
+          </p>
+          <LineChart series={series} zero={!isVolume} format={isVolume ? money : (v) => percent(v, 1)} label={`${name(0)} and ${name(1)}`} />
         </>
+      ) : (
+        <Status error={history.error} retry={history.retry}>Loading the chart</Status>
       )}
-    </div>
+      {coins[0] && coins[1] && (
+        <table className="versus">
+          <thead><tr><th><span className="hidden">Measure</span></th>{coins.map((c) => <th key={c.id} className="num">{c.name}</th>)}</tr></thead>
+          <tbody>
+            {ROWS.map(([label, show, key]) => (
+              <tr key={label}><th scope="row">{label}</th>{coins.map((c) => <td key={c.id} className={`num ${key ? direction(c[key]) : ""}`}>{show(c)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }
-
-export default Compare;
