@@ -17,9 +17,9 @@ export default function MarketMap({ coins }) {
         {tiles.map((t) => {
           const move = t.price_change_percentage_24h ?? 0;
           const strength = Math.round(Math.min(1, Math.abs(move) / FULL) * 100);
-          const size = Math.max(11, Math.min(44, Math.sqrt(t.w * t.h) / 5));
           const symbol = t.symbol.toUpperCase();
-          const fits = t.w > symbol.length * size * 0.72 + 8 && t.h > size * 1.4 + 4;
+          const size = Math.min(44, Math.sqrt(t.w * t.h) / 5 + 2, (t.w - 8) / (symbol.length * 0.72));
+          const fits = size >= 9 && t.h > size * 1.4 + 4;
           return (
             <Link
               key={t.id}
