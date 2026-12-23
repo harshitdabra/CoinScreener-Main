@@ -9,8 +9,12 @@ export const money = (n) => {
   return `$${(n / size).toFixed(2)}${unit}`;
 };
 
-export const percent = (n, digits = 2) =>
-  n == null ? "n/a" : `${n > 0 ? "+" : n < 0 ? "\u2212" : ""}${Math.abs(n).toFixed(digits)}%`;
+export const percent = (n, digits = 2) => {
+  if (n == null) return "n/a";
+  const shown = Math.abs(n).toFixed(digits);
+  const sign = Number(shown) === 0 ? "" : n > 0 ? "+" : "\u2212"; // no sign on a move that rounds to zero
+  return `${sign}${shown}%`;
+};
 
 export const direction = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 
