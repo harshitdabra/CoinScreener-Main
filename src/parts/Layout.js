@@ -37,7 +37,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="wrap">
-        <span>Prices from CoinGecko, refreshed every two minutes at most.</span>
+        <span><a href="https://www.coingecko.com" rel="noopener">Data provided by CoinGecko</a></span>
         <span>Built by <a href="https://github.com/harshitdabra">Harshit Dabra</a></span>
       </footer>
       <ScrollRestoration />
