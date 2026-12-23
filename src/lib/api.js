@@ -1,20 +1,44 @@
 const BASE = "https://api.coingecko.com/api/v3";
 const MAX_AGE = 2 * 60 * 1000;
 
-// The free API allows only a few calls a minute, so answers are kept for two minutes
+// The free API allows only a few calls a minute, so answers are kept for two minutes,
+// across page reloads too. If a refresh fails, the last saved answer is used.
 const cache = new Map();
+
+function readSaved(path) {
+  try {
+    return JSON.parse(sessionStorage.getItem(path));
+  } catch {
+    return null;
+  }
+}
+
+function save(path, data) {
+  try {
+    sessionStorage.setItem(path, JSON.stringify({ at: Date.now(), data }));
+  } catch {
+    // Storage is full or blocked; the page still works without it
+  }
+}
+
+async function load(path) {
+  const saved = readSaved(path);
+  if (saved && Date.now() - saved.at < MAX_AGE) return saved.data;
+  const res = await fetch(BASE + path).catch(() => null); // rate-limit replies can surface as network errors
+  if (res?.ok) {
+    const data = await res.json();
+    save(path, data);
+    return data;
+  }
+  if (res?.status === 404) throw new Error("This coin was not found.");
+  if (saved) return saved.data;
+  throw new Error("The free price source is busy. Wait a minute, then try again.");
+}
 
 function get(path) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < MAX_AGE) return hit.promise;
-  const promise = fetch(BASE + path).then((res) => {
-    if (res.ok) return res.json();
-    throw new Error(
-      res.status === 404
-        ? "This coin was not found."
-        : "The free price source is busy. Wait a minute, then try again."
-    );
-  });
+  const promise = load(path);
   promise.catch(() => cache.delete(path));
   cache.set(path, { at: Date.now(), promise });
   return promise;
