@@ -14,7 +14,7 @@ Live: https://coin-screener.vercel.app
 
 ## Stack
 
-React and React Router. The charts and map are plain SVG and HTML, with no chart library. Data comes from the free CoinGecko API, no key needed.
+React and React Router. The charts and map are plain SVG and HTML, with no chart library. No API key needed.
 
 ## Run it
 
