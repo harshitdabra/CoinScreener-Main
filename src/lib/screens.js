@@ -1,8 +1,11 @@
 const day = (c) => c.price_change_percentage_24h ?? 0;
 const week = (c) => c.price_change_percentage_7d_in_currency ?? 0;
 
-// Dollar-pegged coins always sit near their high and trade heavily, so two screens skip them
-const isStable = (c) => Math.abs(c.current_price - 1) < 0.03 && Math.abs(week(c)) < 0.5;
+// Stablecoins and tokenized funds barely move, so two screens skip them
+const isStable = (c) => {
+  const prices = c.sparkline_in_7d?.price || [];
+  return prices.length > 1 && Math.max(...prices) / Math.min(...prices) < 1.015;
+};
 
 export const SCREENS = {
   all: { label: "All 100", test: () => true },
