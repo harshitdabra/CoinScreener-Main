@@ -67,7 +67,7 @@ export default function Coin() {
     ["Market cap", money(m.market_cap.usd)],
     ["Rank", coin.market_cap_rank ?? "n/a"],
     ["Volume, 24 hours", money(m.total_volume.usd)],
-    ["24-hour range", `${price(m.low_24h.usd)} to ${price(m.high_24h.usd)}`],
+    ["24-hour range", `${price(Math.min(m.low_24h.usd, m.current_price.usd))} to ${price(Math.max(m.high_24h.usd, m.current_price.usd))}`],
     ["Record high", `${price(m.ath.usd)}, ${date(m.ath_date.usd)}`],
     ["Below record", percent(m.ath_change_percentage.usd, 1)],
   ];
