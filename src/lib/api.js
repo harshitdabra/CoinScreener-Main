@@ -48,6 +48,13 @@ const MARKETS = "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=1
 
 export const getMarkets = () => get(MARKETS);
 export const getWatched = (ids) => get(`${MARKETS}&ids=${ids.map(encodeURIComponent).join(",")}`);
-export const getHistory = (id, days) => get(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`);
+// 7, 30 and 90 days share one hourly request, so switching between them costs no extra call
+export async function getHistory(id, days) {
+  const span = days > 1 && days < 90 ? 90 : days;
+  const data = await get(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${span}`);
+  if (span === days) return data;
+  const since = (points) => points.filter(([time]) => time >= points[points.length - 1][0] - days * 864e5);
+  return { prices: since(data.prices), market_caps: since(data.market_caps), total_volumes: since(data.total_volumes) };
+}
 export const getCoin = (id) =>
   get(`/coins/${encodeURIComponent(id)}?localization=false&tickers=false&community_data=false&developer_data=false`);
