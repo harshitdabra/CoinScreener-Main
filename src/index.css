@@ -160,7 +160,7 @@ th[aria-sort="descending"] button::after { content: " \2193"; }
 .versus { max-width: 46rem; margin-top: 2.5rem; }
 .versus tbody th { font-weight: 400; color: var(--soft); }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .wrap { padding-inline: 1rem; }
   header .wrap { flex-wrap: wrap; gap: 0 1.25rem; padding-block: 0.6rem; }
   .theme { margin-left: auto; order: 1; }
@@ -171,8 +171,16 @@ th[aria-sort="descending"] button::after { content: " \2193"; }
   .coin-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .now { width: 100%; margin: 0; }
   input, .filters select { width: 100%; }
-  th, td { padding-inline: 0.35rem; }
+  th, td { padding-inline: 0.3rem; }
   .coin small { display: block; }
+  .coins { font-size: 0.9rem; }
+  .coins td:first-child { padding-left: 0; }
+  .coins .star { width: 1.75rem; }
+  .coins td:nth-child(2) { width: 100%; }
+  .coin b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .coin { gap: 0.5rem; }
+  .coin img { width: 24px; height: 24px; }
+  .coin span { min-width: 0; overflow-wrap: anywhere; }
   .choice button { padding-inline: 0.65rem; font-size: 0.95rem; }
   .map-key .grow, .legend .note { width: 100%; margin: 0; }
 }
